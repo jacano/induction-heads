@@ -143,9 +143,3 @@ internal static class Measure
         }
     }
 }
-
-
-
-
-
-

@@ -130,7 +130,7 @@ hundred megabytes.
 | `src/Program.cs` | the task, the training loop, the CSV |
 | `src/Model.cs` | three blocks of attention and nothing else |
 | `src/Measure.cs` | the head table, the controls and the ablations |
-| `src/Plot.cs` | the three figures, from the CSVs |
+| `src/Plot.cs` | the two figures, from the CSVs |
 
 `make seeds` runs the nine runs of the article, about 35 minutes.
 `make trace` records the best head at every checkpoint, which is the second

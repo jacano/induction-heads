@@ -118,7 +118,13 @@ public static class Plot
         Directory.CreateDirectory(figDir);
         Jump(runsDir, Path.Combine(figDir, "jump.svg"));
         Birth(runsDir, Path.Combine(figDir, "birth.svg"));
-        Arrival(runsDir, Path.Combine(figDir, "arrival.svg"));
+    }
+
+    private static void Save(StringBuilder svg, string path)
+    {
+        svg.Append("</svg>\n");
+        File.WriteAllText(path, svg.ToString());
+        Console.WriteLine($"wrote {path}");
     }
 
     private static void Jump(string runsDir, string path)
@@ -142,9 +148,7 @@ public static class Plot
         svg.Append($"<line x1=\"{F(box.Left, 1)}\" y1=\"{F(box.Py(0), 1)}\" x2=\"{F(box.Left + box.Width, 1)}\" y2=\"{F(box.Py(0), 1)}\" stroke=\"#444\" stroke-width=\"1\"/>\n");
         foreach (Run run in runs) if (run.Points.Count > 0) Line(svg, box, run.Points, run.Color, run.Width);
         Legend(svg, 610, 215, runs);
-        svg.Append("</svg>\n");
-        File.WriteAllText(path, svg.ToString());
-        Console.WriteLine($"wrote {path}");
+        Save(svg, path);
     }
 
     private static void Birth(string runsDir, string path)
@@ -172,60 +176,6 @@ public static class Plot
         Legend(svg, 430, 520, [
             new() { Label = "best head: attention on the token after the earlier copy", Color = "#d93025" },
         ]);
-        svg.Append("</svg>\n");
-        File.WriteAllText(path, svg.ToString());
-        Console.WriteLine($"wrote {path}");
-    }
-
-    private static void Arrival(string runsDir, string path)
-    {
-        string[] files = Directory.GetFiles(runsDir, "*-block*.csv");
-        if (files.Length == 0) return;
-
-        (int Blocks, double? At)[] points = files.Select(file =>
-        {
-            string name = Path.GetFileName(file);
-            int blocks = name.StartsWith("one") ? 1 : name.StartsWith("two") ? 2 : 3;
-            List<Row> rows = Read(file);
-            double? at = rows.Where(r => r.Score < -3).Select(r => (double?)(r.Tokens / 1e6)).FirstOrDefault();
-            return (blocks, at);
-        }).ToArray();
-
-        StringBuilder svg = Canvas(360, "When each seed arrives", "score first passes −3");
-        double last = points.Where(p => p.At.HasValue).Max(p => p.At!.Value) * 1.06;
-        Box box = new() { Left = 130, Top = 70, Width = 700, Height = 220, XMin = 0, XMax = last * 1.16, YMin = 0, YMax = 3 };
-        svg.Append($"<text x=\"{F(box.Left - 12, 1)}\" y=\"{F(box.Top + 20, 1)}\" font-size=\"12\" fill=\"{TextColor}\" text-anchor=\"end\">3 blocks</text>\n");
-        svg.Append($"<text x=\"{F(box.Left - 12, 1)}\" y=\"{F(box.Top + 95, 1)}\" font-size=\"12\" fill=\"{TextColor}\" text-anchor=\"end\">2 blocks</text>\n");
-        svg.Append($"<text x=\"{F(box.Left - 12, 1)}\" y=\"{F(box.Top + 170, 1)}\" font-size=\"12\" fill=\"{TextColor}\" text-anchor=\"end\">1 block</text>\n");
-        for (double x = 0; x <= last; x += 1)
-        {
-            svg.Append($"<text x=\"{F(box.Px(x), 1)}\" y=\"{F(box.Top + box.Height + 20, 1)}\" font-size=\"11\" fill=\"{AxisColor}\" text-anchor=\"middle\">{F(x, 0)}</text>\n");
-            svg.Append($"<line x1=\"{F(box.Px(x), 1)}\" y1=\"{F(box.Top, 1)}\" x2=\"{F(box.Px(x), 1)}\" y2=\"{F(box.Top + box.Height, 1)}\" stroke=\"{GridColor}\" stroke-width=\"1\"/>\n");
-        }
-        string[] colors = ["#9aa0a6", "#e8710a", "#1a73e8"];
-        foreach ((int blocks, double? at) in points)
-        {
-            double y = box.Top + (3 - blocks) * 75 + 5;
-            if (at is { } value)
-                svg.Append($"<circle cx=\"{F(box.Px(value), 1)}\" cy=\"{F(y, 1)}\" r=\"6\" fill=\"{colors[blocks - 1]}\" stroke=\"#ffffff\" stroke-width=\"1.5\"/>\n");
-            else
-            {
-                svg.Append($"<circle cx=\"{F(box.Px(last * 1.08), 1)}\" cy=\"{F(y, 1)}\" r=\"6\" fill=\"#ffffff\" stroke=\"{colors[blocks - 1]}\" stroke-width=\"2\"/>\n");
-                svg.Append($"<text x=\"{F(box.Px(last * 1.08), 1)}\" y=\"{F(y - 12, 1)}\" font-size=\"11\" fill=\"{AxisColor}\" text-anchor=\"middle\">never</text>\n");
-            }
-        }
-        svg.Append($"<line x1=\"{F(box.Left, 1)}\" y1=\"{F(box.Top + box.Height, 1)}\" x2=\"{F(box.Left + box.Width, 1)}\" y2=\"{F(box.Top + box.Height, 1)}\" stroke=\"{AxisColor}\" stroke-width=\"1\"/>\n");
-        svg.Append($"<text x=\"{F(box.Left + box.Width / 2, 1)}\" y=\"{F(box.Top + box.Height + 40, 1)}\" font-size=\"12\" fill=\"{TextColor}\" text-anchor=\"middle\">tokens seen when the score first passes −3 (millions)</text>\n");
-        svg.Append("</svg>\n");
-        File.WriteAllText(path, svg.ToString());
-        Console.WriteLine($"wrote {path}");
+        Save(svg, path);
     }
 }
-
-
-
-
-
-
-
-

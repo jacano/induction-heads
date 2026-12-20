@@ -144,7 +144,3 @@ internal sealed class Network : torch.nn.Module<Tensor, Tensor>
 
     public IReadOnlyList<Block> Blocks => _blocks;
 }
-
-
-
-
