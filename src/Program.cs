@@ -60,10 +60,10 @@ internal static class Program
         torch.manual_seed(seed);
         Random shape = new(seed);
 
-        var model = new Model(Vocab, Context, Width, Heads, blocks);
-        long weights = model.parameters().Sum(p => p.numel());
+        var Network = new Network(Vocab, Context, Width, Heads, blocks);
+        long weights = Network.parameters().Sum(p => p.numel());
         Console.WriteLine($"task: {Vocab} tokens, repeat length {LMin}..{LMax} | " +
-                          $"model: {weights:N0} weights, {blocks} block(s), {Heads} heads, width {Width}");
+                          $"network: {weights:N0} weights, {blocks} block(s), {Heads} heads, width {Width}");
 
         // The eval batches are drawn once, before training, so every checkpoint
         // sees the same strings.
@@ -71,7 +71,7 @@ internal static class Program
         var control = BuildEval(777, repeat: false);
         Tensor traceBatch = torch.randint(0, Vocab, new long[] { 64, 24 });
 
-        using var optimiser = torch.optim.AdamW(model.parameters(), lr: Lr, weight_decay: Wd);
+        using var optimiser = torch.optim.AdamW(Network.parameters(), lr: Lr, weight_decay: Wd);
         Directory.CreateDirectory(Path.GetDirectoryName(csvPath) ?? ".");
         Directory.CreateDirectory("runs");
         using StreamWriter? traceCsv = trace ? new StreamWriter("runs/trace.csv") : null;
@@ -95,7 +95,7 @@ internal static class Program
                 using var scope = torch.NewDisposeScope();
                 (Tensor x, Tensor y) = Sample(shape, Batch, LMin, LMax, Vocab);
                 tokens += x.numel();
-                Tensor loss = Nll(model.forward(x), y).mean();
+                Tensor loss = Nll(Network.forward(x), y).mean();
                 trainLoss = loss.item<float>();
 
                 optimiser.zero_grad();
@@ -103,13 +103,13 @@ internal static class Program
                 optimiser.step();
 
                 if (step % EvalEvery != 0 && step != steps - 1) continue;
-                (double first, double second) = Copies(model, evaluated);
-                (double ctlFirst, double ctlSecond) = Copies(model, control);
+                (double first, double second) = Copies(Network, evaluated);
+                (double ctlFirst, double ctlSecond) = Copies(Network, control);
                 csv.WriteLine($"{step},{tokens},{trainLoss:F6},{first:F6},{second:F6},{second - first:F6},{ctlSecond - ctlFirst:F6}");
                 csv.Flush();
                 if (traceCsv != null)
                 {
-                    traceCsv.WriteLine($"{step},{tokens},{trainLoss:F6},{first:F6},{second:F6},{second - first:F6},{Measure.BestHead(model, traceBatch):F6}");
+                    traceCsv.WriteLine($"{step},{tokens},{trainLoss:F6},{first:F6},{second:F6},{second - first:F6},{Measure.BestHead(Network, traceBatch):F6}");
                     traceCsv.Flush();
                 }
                 Console.WriteLine($"step {step,5} | {tokens / 1e6,6:F1}M | first {first:F2} second {second:F2} " +
@@ -117,10 +117,10 @@ internal static class Program
             }
         }
 
-        model.save(Path.ChangeExtension(csvPath, ".dat"));
+        Network.save(Path.ChangeExtension(csvPath, ".dat"));
         Console.WriteLine($"wrote {csvPath} | {Clock.Elapsed.TotalSeconds:F0}s");
 
-        Measure.Report(model, blocks);
+        Measure.Report(Network, blocks);
         Plot.WriteAll(Path.GetDirectoryName(csvPath) ?? ".", FigDir);
         Console.WriteLine($"total {Clock.Elapsed.TotalSeconds:F0}s");
     }
@@ -153,7 +153,7 @@ internal static class Program
     }
 
     /// <summary>Loss on the first copy and on the second, averaged over a set of batches.</summary>
-    internal static (double First, double Second) Copies(Model model, List<(Tensor X, Tensor Y)> batches)
+    internal static (double First, double Second) Copies(Network Network, List<(Tensor X, Tensor Y)> batches)
     {
         double first = 0, second = 0;
         using (torch.no_grad())
@@ -161,7 +161,7 @@ internal static class Program
             foreach ((Tensor x, Tensor y) in batches)
             {
                 using var scope = torch.NewDisposeScope();
-                (double f, double s) = OneCopy(model, x, y);
+                (double f, double s) = OneCopy(Network, x, y);
                 first += f; second += s;
             }
         }
@@ -173,10 +173,10 @@ internal static class Program
     /// position that answers the first token of the second copy belongs to neither
     /// half: nothing earlier says what that token is.
     /// </summary>
-    internal static (double First, double Second) OneCopy(Model model, Tensor x, Tensor y)
+    internal static (double First, double Second) OneCopy(Network Network, Tensor x, Tensor y)
     {
         long half = (x.shape[1] + 1) / 2;
-        Tensor nll = Nll(model.forward(x), y);
+        Tensor nll = Nll(Network.forward(x), y);
         return (nll.narrow(1, 0, half - 1).mean().item<float>(),
                 nll.narrow(1, half, x.shape[1] - half).mean().item<float>());
     }
@@ -204,6 +204,8 @@ internal static class Program
         return at >= 0 && at + 1 < args.Length ? args[at + 1] : fallback ?? "";
     }
 }
+
+
 
 
 

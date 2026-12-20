@@ -1,4 +1,4 @@
-// The model: two attention blocks and nothing else.
+// The Network: two attention blocks and nothing else.
 //
 // Each position holds a vector of `width` numbers. One table turns a token into
 // that vector, and a second table says where in the string the token sits. Each
@@ -96,14 +96,14 @@ internal sealed class Norm : torch.nn.Module<Tensor, Tensor>
     }
 }
 
-internal sealed class Model : torch.nn.Module<Tensor, Tensor>
+internal sealed class Network : torch.nn.Module<Tensor, Tensor>
 {
     private readonly Embedding _token;
     private readonly Embedding _position;
     private readonly List<Block> _blocks;
     private readonly Norm _norm;
 
-    public Model(int vocab, int context, int width, int heads, int blocks) : base(nameof(Model))
+    public Network(int vocab, int context, int width, int heads, int blocks) : base(nameof(Network))
     {
         _token = torch.nn.Embedding(vocab, width);
         _position = torch.nn.Embedding(context, width);
@@ -144,6 +144,7 @@ internal sealed class Model : torch.nn.Module<Tensor, Tensor>
 
     public IReadOnlyList<Block> Blocks => _blocks;
 }
+
 
 
 
