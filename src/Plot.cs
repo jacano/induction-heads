@@ -155,7 +155,7 @@ public static class Plot
         StringBuilder svg = Canvas(720, "The same run, read two ways", "");
         Box top = new() { Left = 78, Top = 70, Width = 780, Height = 260, XMin = 0, XMax = 12, YMin = 0, YMax = 5.2 };
         Grid(svg, top, [0, 2, 4, 6, 8, 10, 12], [0, 1, 2, 3, 4, 5], v => F(v, 0), v => F(v, 0),
-            "", "loss (price per token)");
+            "", "loss per token");
         Line(svg, top, rows.Select(r => (r.Tokens / 1e6, r.First)).ToList(), "#1a73e8", 2.0);
         Line(svg, top, rows.Select(r => (r.Tokens / 1e6, r.Second)).ToList(), "#e8710a", 2.0);
         Legend(svg, 640, 190, [
@@ -221,6 +221,7 @@ public static class Plot
         Console.WriteLine($"wrote {path}");
     }
 }
+
 
 
 
