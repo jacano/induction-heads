@@ -1,0 +1,211 @@
+// Induction heads in a two-block attention-only transformer.
+//
+//   make run                          # train, log, draw the figures
+//   make run ARGS="--blocks 1"        # the control: one block never finds it
+//   make run ARGS="--seed 3"          # another seed
+//
+// The task is a random string, then the same string again. The first copy cannot
+// be guessed. The second can, but only by a circuit nobody asked for: find the
+// earlier copy of the token being read, and copy the token that followed it.
+//
+// The article is at https://jacano.github.io/blog/induction-heads-the-jump-from-nothing-to-a-circuit/
+
+using System.Diagnostics;
+using System.Globalization;
+using TorchSharp;
+using static TorchSharp.torch;
+
+namespace Induction;
+
+internal static class Program
+{
+    // The settings the article uses.
+    private const int Vocab = 96;      // tokens in the alphabet
+    private const int Context = 64;    // the longest string is 2 × 32 - 1 tokens
+    private const int Width = 64;      // numbers per position
+    private const int Heads = 2;       // heads per block
+    private const int Blocks = 2;      // blocks. Two is the smallest number that works.
+    private const int Batch = 128;     // strings per step
+    private const int LMin = 8;        // the repeat length moves from batch to batch
+    private const int LMax = 32;
+    private const int Steps = 6000;
+    private const double Lr = 3e-3;
+    private const double Wd = 0.01;
+    private const int Warmup = 200;
+    private const int EvalEvery = 25;
+    private const int EvalBatches = 24;
+    private const int Seed = 0;
+
+    private const string CsvPath = "runs/two-blocks.csv";
+    private const string FigDir = "figures";
+
+    private static readonly Stopwatch Clock = Stopwatch.StartNew();
+
+    private static void Main(string[] args)
+    {
+        if (Array.IndexOf(args, "--figures") >= 0)
+        {
+            Plot.WriteAll("runs", FigDir);
+            return;
+        }
+
+        int blocks = IntArg(args, "blocks", Blocks);
+        int seed = IntArg(args, "seed", Seed);
+        int steps = IntArg(args, "steps", Steps);
+        double lr0 = DoubleArg(args, "lr", Lr);
+        string depth = blocks == 1 ? "one-block" : blocks == 3 ? "three-blocks" : "two-blocks";
+        string csvPath = StringArg(args, "out", $"runs/{depth}-s{seed}.csv");
+        bool trace = Array.IndexOf(args, "--trace") >= 0;
+
+        torch.manual_seed(seed);
+        Random shape = new(seed);
+
+        var model = new Model(Vocab, Context, Width, Heads, blocks);
+        long weights = model.parameters().Sum(p => p.numel());
+        Console.WriteLine($"task: {Vocab} tokens, repeat length {LMin}..{LMax} | " +
+                          $"model: {weights:N0} weights, {blocks} block(s), {Heads} heads, width {Width}");
+
+        // The eval batches are drawn once, before training, so every checkpoint
+        // sees the same strings.
+        var evaluated = BuildEval(1234, repeat: true);
+        var control = BuildEval(777, repeat: false);
+        Tensor traceBatch = torch.randint(0, Vocab, new long[] { 64, 24 });
+
+        using var optimiser = torch.optim.AdamW(model.parameters(), lr: Lr, weight_decay: Wd);
+        Directory.CreateDirectory(Path.GetDirectoryName(csvPath) ?? ".");
+        Directory.CreateDirectory("runs");
+        using StreamWriter? traceCsv = trace ? new StreamWriter("runs/trace.csv") : null;
+        traceCsv?.WriteLine("step,tokens,loss,first,second,score,head");
+
+        long tokens = 0;
+        double trainLoss = 0;
+
+        using (var csv = new StreamWriter(csvPath))
+        {
+            csv.NewLine = "\n";
+            csv.WriteLine("step,tokens,loss,first,second,score,ctl");
+
+            for (int step = 0; step < steps; step++)
+            {
+                double lr = step < Warmup
+                    ? lr0 * (step + 1) / Warmup
+                    : lr0 * (0.1 + 0.9 * 0.5 * (1 + Math.Cos(Math.PI * (step - Warmup) / (double)(steps - Warmup))));
+                foreach (var group in optimiser.ParamGroups) group.LearningRate = lr;
+
+                using var scope = torch.NewDisposeScope();
+                (Tensor x, Tensor y) = Sample(shape, Batch, LMin, LMax, Vocab);
+                tokens += x.numel();
+                Tensor loss = Nll(model.forward(x), y).mean();
+                trainLoss = loss.item<float>();
+
+                optimiser.zero_grad();
+                loss.backward();
+                optimiser.step();
+
+                if (step % EvalEvery != 0 && step != steps - 1) continue;
+                (double first, double second) = Copies(model, evaluated);
+                (double ctlFirst, double ctlSecond) = Copies(model, control);
+                csv.WriteLine($"{step},{tokens},{trainLoss:F6},{first:F6},{second:F6},{second - first:F6},{ctlSecond - ctlFirst:F6}");
+                csv.Flush();
+                if (traceCsv != null)
+                {
+                    traceCsv.WriteLine($"{step},{tokens},{trainLoss:F6},{first:F6},{second:F6},{second - first:F6},{Measure.BestHead(model, traceBatch):F6}");
+                    traceCsv.Flush();
+                }
+                Console.WriteLine($"step {step,5} | {tokens / 1e6,6:F1}M | first {first:F2} second {second:F2} " +
+                                  $"score {second - first:+0.00;-0.00} | {Clock.Elapsed.TotalSeconds,5:F0}s");
+            }
+        }
+
+        model.save(Path.ChangeExtension(csvPath, ".dat"));
+        Console.WriteLine($"wrote {csvPath} | {Clock.Elapsed.TotalSeconds:F0}s");
+
+        Measure.Report(model, blocks);
+        Plot.WriteAll(Path.GetDirectoryName(csvPath) ?? ".", FigDir);
+        Console.WriteLine($"total {Clock.Elapsed.TotalSeconds:F0}s");
+    }
+
+    // -----------------------------------------------------------------------
+
+    /// <summary>One string and the same string again. The length moves with the batch.</summary>
+    internal static (Tensor X, Tensor Y) Sample(Random shape, int batch, int lo, int hi, int vocab)
+    {
+        int length = shape.Next(lo, hi + 1);
+        Tensor half = torch.randint(0, vocab, new long[] { batch, length });
+        Tensor seq = torch.cat([half, half], dim: 1);
+        return (seq.narrow(1, 0, 2 * length - 1), seq.narrow(1, 1, 2 * length - 1));
+    }
+
+    /// <summary>A set of batches drawn once, so every checkpoint sees the same strings.</summary>
+    private static List<(Tensor X, Tensor Y)> BuildEval(int seed, bool repeat)
+    {
+        Random shape = new(seed);
+        var batches = new List<(Tensor, Tensor)>();
+        for (int i = 0; i < EvalBatches; i++)
+        {
+            int length = shape.Next(LMin, LMax + 1);
+            Tensor first = torch.randint(0, Vocab, new long[] { Batch, length });
+            Tensor second = repeat ? first : torch.randint(0, Vocab, new long[] { Batch, length });
+            Tensor seq = torch.cat([first, second], dim: 1);
+            batches.Add((seq.narrow(1, 0, 2 * length - 1), seq.narrow(1, 1, 2 * length - 1)));
+        }
+        return batches;
+    }
+
+    /// <summary>Loss on the first copy and on the second, averaged over a set of batches.</summary>
+    internal static (double First, double Second) Copies(Model model, List<(Tensor X, Tensor Y)> batches)
+    {
+        double first = 0, second = 0;
+        using (torch.no_grad())
+        {
+            foreach ((Tensor x, Tensor y) in batches)
+            {
+                using var scope = torch.NewDisposeScope();
+                (double f, double s) = OneCopy(model, x, y);
+                first += f; second += s;
+            }
+        }
+        return (first / batches.Count, second / batches.Count);
+    }
+
+    /// <summary>
+    /// The two halves of one batch. Position p answers the token at p + 1. The
+    /// position that answers the first token of the second copy belongs to neither
+    /// half: nothing earlier says what that token is.
+    /// </summary>
+    internal static (double First, double Second) OneCopy(Model model, Tensor x, Tensor y)
+    {
+        long half = (x.shape[1] + 1) / 2;
+        Tensor nll = Nll(model.forward(x), y);
+        return (nll.narrow(1, 0, half - 1).mean().item<float>(),
+                nll.narrow(1, half, x.shape[1] - half).mean().item<float>());
+    }
+
+    /// <summary>The loss of every position: how much the right token cost.</summary>
+    internal static Tensor Nll(Tensor logits, Tensor targets)
+    {
+        Tensor logp = torch.nn.functional.log_softmax(logits, dim: -1);
+        return -logp.gather(-1, targets.unsqueeze(-1)).squeeze(-1);
+    }
+
+    private static double DoubleArg(string[] args, string name, double fallback) =>
+        StringArg(args, name, null) is { Length: > 0 } text
+            ? double.Parse(text, CultureInfo.InvariantCulture)
+            : fallback;
+
+    private static int IntArg(string[] args, string name, int fallback) =>
+        StringArg(args, name, null) is { Length: > 0 } text
+            ? int.Parse(text, CultureInfo.InvariantCulture)
+            : fallback;
+
+    private static string StringArg(string[] args, string name, string? fallback)
+    {
+        int at = Array.IndexOf(args, "--" + name);
+        return at >= 0 && at + 1 < args.Length ? args[at + 1] : fallback ?? "";
+    }
+}
+
+
+
+
+

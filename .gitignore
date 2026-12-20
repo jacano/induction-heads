@@ -1,4 +1,4 @@
-# checkpoints are large and can be rebuilt with --save-every
-results/*.pt
-data/
-__pycache__/
+bin/
+obj/
+# the saved models: large, and rebuildable with one run
+runs/*.dat
