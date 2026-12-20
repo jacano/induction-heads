@@ -1,0 +1,4 @@
+# checkpoints are large and can be rebuilt with --save-every
+results/*.pt
+data/
+__pycache__/
