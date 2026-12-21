@@ -13,17 +13,19 @@ ARGS   ?=
 
 .DEFAULT_GOAL := validate
 
-.PHONY: help build lint format validate run seeds trace figures clean publish status
+.PHONY: help build lint format validate run control seeds trace figures clean publish status
 
 help:
 	@echo make build      compile in Release
 	@echo make validate   build and check the formatting
 	@echo make run        one run: 6,000 steps, about 4 minutes
+	@echo make control    the one-block run: it learns a habit, not the task
 	@echo make seeds      the nine runs behind the article, about 35 minutes
 	@echo make trace      the run that records the head at every checkpoint
-	@echo make figures    redraw the three figures from the CSVs in runs/
+	@echo make figures    redraw the two figures from the CSVs in runs/
 	@echo make clean      remove the build output
 	@echo make publish MESSAGE=what changed   validate, commit and push
+	@echo make status     show the working tree and the branch
 	@echo Extra flags go through ARGS, as in: make run ARGS="--blocks 1"
 
 build:
@@ -42,6 +44,10 @@ validate: build lint
 run: build
 	$(DOTNET) run -c Release --no-build -- $(ARGS)
 
+# The control of the article: one block learns a habit and never the task.
+control: build
+	$(DOTNET) run -c Release --no-build -- --blocks 1
+
 figures: build
 	$(DOTNET) run -c Release --no-build -- --figures
 
@@ -58,10 +64,10 @@ seeds: build
 	$(DOTNET) run -c Release --no-build -- --blocks 2 --seed 2
 	$(DOTNET) run -c Release --no-build -- --blocks 3 --seed 2
 
-# The same two-block run, but it also records what the best head looks at, one
+# The same three-block run, but it also records what the best head looks at, one
 # row per checkpoint. That is the second panel of the birth figure.
 trace: build
-	$(DOTNET) run -c Release --no-build -- --blocks 2 --seed 0 --trace
+	$(DOTNET) run -c Release --no-build -- --blocks 3 --seed 0 --trace
 
 clean:
 	$(DOTNET) clean
@@ -74,4 +80,3 @@ publish: validate
 status:
 	git status --short
 	git branch --show-current
-

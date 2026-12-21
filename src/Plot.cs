@@ -96,8 +96,12 @@ public static class Plot
             if (parts.Length < 6) continue;
             rows.Add(new Row
             {
-                Step = Num(parts[0]), Tokens = Num(parts[1]), Loss = Num(parts[2]),
-                First = Num(parts[3]), Second = Num(parts[4]), Score = Num(parts[5]),
+                Step = Num(parts[0]),
+                Tokens = Num(parts[1]),
+                Loss = Num(parts[2]),
+                First = Num(parts[3]),
+                Second = Num(parts[4]),
+                Score = Num(parts[5]),
                 Extra = parts.Length > 6 ? Num(parts[6]) : 0,
             });
         }
@@ -170,7 +174,9 @@ public static class Plot
         Box bottom = new() { Left = 78, Top = 400, Width = 780, Height = 200, XMin = 0, XMax = 12, YMin = 0, YMax = 1 };
         Grid(svg, bottom, [0, 2, 4, 6, 8, 10, 12], [0, 0.2, 0.4, 0.6, 0.8, 1.0], v => F(v, 0), v => F(v, 1),
             "tokens seen (millions)", "share of attention");
-        double chance = 1.0 / 47.0;
+        // The trace uses 24-token strings. A query at p in the second copy sees p + 1
+        // tokens, so uniform attention puts 1 / (p + 1) on each. Average p = 24..46.
+        double chance = Enumerable.Range(24, 23).Average(p => 1.0 / (p + 1));
         svg.Append($"<line x1=\"{F(bottom.Left, 1)}\" y1=\"{F(bottom.Py(chance), 1)}\" x2=\"{F(bottom.Left + bottom.Width, 1)}\" y2=\"{F(bottom.Py(chance), 1)}\" stroke=\"#888\" stroke-dasharray=\"2 3\" stroke-width=\"1\"/>\n");
         Line(svg, bottom, rows.Select(r => (r.Tokens / 1e6, r.Extra)).ToList(), "#d93025", 2.4);
         Legend(svg, 430, 520, [

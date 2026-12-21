@@ -24,7 +24,7 @@ internal static class Program
     private const int Context = 64;    // the longest string is 2 × 32 - 1 tokens
     private const int Width = 64;      // numbers per position
     private const int Heads = 2;       // heads per block
-    private const int Blocks = 2;      // blocks. Two is the smallest number that works.
+    private const int Blocks = 3;      // blocks. Three is the article's run; two is the smallest that works.
     private const int Batch = 128;     // strings per step
     private const int LMin = 8;        // the repeat length moves from batch to batch
     private const int LMax = 32;
@@ -36,13 +36,18 @@ internal static class Program
     private const int EvalBatches = 24;
     private const int Seed = 0;
 
-    private const string CsvPath = "runs/two-blocks.csv";
     private const string FigDir = "figures";
 
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
 
     private static void Main(string[] args)
     {
+        if (Array.IndexOf(args, "--help") >= 0 || Array.IndexOf(args, "-h") >= 0)
+        {
+            Usage();
+            return;
+        }
+
         if (Array.IndexOf(args, "--figures") >= 0)
         {
             Plot.WriteAll("runs", FigDir);
@@ -74,6 +79,7 @@ internal static class Program
         using var optimiser = torch.optim.AdamW(network.parameters(), lr: Lr, weight_decay: Wd);
         Directory.CreateDirectory(Path.GetDirectoryName(csvPath) ?? ".");
         using StreamWriter? traceCsv = trace ? new StreamWriter("runs/trace.csv") : null;
+        if (traceCsv != null) traceCsv.NewLine = "\n";
         traceCsv?.WriteLine("step,tokens,loss,first,second,score,head");
 
         long tokens = 0;
@@ -115,6 +121,9 @@ internal static class Program
                                   $"score {second - first:+0.00;-0.00} | {Clock.Elapsed.TotalSeconds,5:F0}s");
             }
         }
+
+        // Plot.WriteAll reads the trace back, so close the writer before it runs.
+        traceCsv?.Dispose();
 
         network.save(Path.ChangeExtension(csvPath, ".dat"));
         Console.WriteLine($"wrote {csvPath} | {Clock.Elapsed.TotalSeconds:F0}s");
@@ -203,5 +212,18 @@ internal static class Program
     {
         int at = Array.IndexOf(args, "--" + name);
         return at >= 0 && at + 1 < args.Length ? args[at + 1] : fallback ?? "";
+    }
+
+    private static void Usage()
+    {
+        Console.WriteLine("Usage: dotnet run -c Release -- [options]");
+        Console.WriteLine("  --blocks N    attention blocks to train (default 3)");
+        Console.WriteLine("  --seed N      random seed (default 0)");
+        Console.WriteLine("  --steps N     training steps (default 6000)");
+        Console.WriteLine("  --lr X        peak learning rate (default 0.003)");
+        Console.WriteLine("  --out PATH    CSV path (default runs/<depth>-s<seed>.csv)");
+        Console.WriteLine("  --trace       also log the best head at every checkpoint");
+        Console.WriteLine("  --figures     redraw the figures from runs/ and exit");
+        Console.WriteLine("  --help        show this text");
     }
 }

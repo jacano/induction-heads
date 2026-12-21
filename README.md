@@ -14,7 +14,7 @@ in-context learning.
 | runtime | .NET 11 + TorchSharp, CPU |
 | the data | random strings from 96 tokens, built on the fly |
 | the model | **three attention blocks, 2 heads, 64 numbers: 59,648 weights** |
-| a run | **about 3 minutes on a laptop CPU** |
+| a run | **about 4 minutes on a laptop CPU** |
 | result | **0.01 on the second copy, from 4.6; every token right** |
 
 Companion code for
@@ -100,7 +100,10 @@ the position whose previous token is the token it is reading now, which is
 `p - L + 1`, and copies what sits there.
 
 The two ends are the circuit. Remove block 0 or block 2 and the network is back
-to guessing; one block cannot hold both ends.
+to guessing; one block cannot hold both ends. The ablation also shows that the
+circuit is redundant: with only the 0.955 head off, the network still answers
+99.2% of the second copy. Head L2H0, at 0.507 on the answer position, carries
+part of the same work.
 
 ## What it takes
 
@@ -122,16 +125,22 @@ cd induction-heads
 make run
 ```
 
+`make run` trains the 3-block model of the article. `make control` runs the
+one-block control. A run uses AdamW with a peak learning rate of 0.003 and
+weight decay 0.01, 200 warm-up steps, a cosine schedule and 6,000 steps of 128
+strings. It logs one row every 25 steps.
+
 You need the .NET SDK 11 or newer. The first build downloads libtorch, a few
 hundred megabytes.
 
 | file | what it does |
 | --- | --- |
 | `src/Program.cs` | the task, the training loop, the CSV |
-| `src/Model.cs` | three blocks of attention and nothing else |
+| `src/Network.cs` | three blocks of attention and nothing else |
 | `src/Measure.cs` | the head table, the controls and the ablations |
 | `src/Plot.cs` | the two figures, from the CSVs |
 
 `make seeds` runs the nine runs of the article, about 35 minutes.
 `make trace` records the best head at every checkpoint, which is the second
 panel of the birth figure. `make figures` redraws from the CSVs in `runs/`.
+`dotnet run -c Release -- --help` lists every flag.
