@@ -103,6 +103,7 @@ public static class Plot
                 Second = Num(parts[4]),
                 Score = Num(parts[5]),
                 Extra = parts.Length > 6 ? Num(parts[6]) : 0,
+                Right = parts.Length > 7 ? Num(parts[7]) : 0,
             });
         }
         return rows;
@@ -110,7 +111,7 @@ public static class Plot
 
     public sealed class Row
     {
-        public double Step, Tokens, Loss, First, Second, Score, Extra;
+        public double Step, Tokens, Loss, First, Second, Score, Extra, Right;
     }
 
     private static double Num(string text) =>
@@ -173,7 +174,7 @@ public static class Plot
 
         Box bottom = new() { Left = 78, Top = 400, Width = 780, Height = 200, XMin = 0, XMax = 12, YMin = 0, YMax = 1 };
         Grid(svg, bottom, [0, 2, 4, 6, 8, 10, 12], [0, 0.2, 0.4, 0.6, 0.8, 1.0], v => F(v, 0), v => F(v, 1),
-            "tokens seen (millions)", "share of attention");
+            "tokens seen (millions)", "fraction of attention");
         // The trace uses 24-token strings. A query at p in the second copy sees p + 1
         // tokens, so uniform attention puts 1 / (p + 1) on each. Average p = 24..46.
         double chance = Enumerable.Range(24, 23).Average(p => 1.0 / (p + 1));

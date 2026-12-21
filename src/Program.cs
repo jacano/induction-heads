@@ -80,7 +80,7 @@ internal static class Program
         Directory.CreateDirectory(Path.GetDirectoryName(csvPath) ?? ".");
         using StreamWriter? traceCsv = trace ? new StreamWriter("runs/trace.csv") : null;
         if (traceCsv != null) traceCsv.NewLine = "\n";
-        traceCsv?.WriteLine("step,tokens,loss,first,second,score,head");
+        traceCsv?.WriteLine("step,tokens,loss,first,second,score,head,right");
 
         long tokens = 0;
         double trainLoss = 0;
@@ -88,7 +88,7 @@ internal static class Program
         using (var csv = new StreamWriter(csvPath))
         {
             csv.NewLine = "\n";
-            csv.WriteLine("step,tokens,loss,first,second,score,ctl");
+            csv.WriteLine("step,tokens,loss,first,second,score,ctl,right");
 
             for (int step = 0; step < steps; step++)
             {
@@ -108,17 +108,17 @@ internal static class Program
                 optimiser.step();
 
                 if (step % EvalEvery != 0 && step != steps - 1) continue;
-                (double first, double second) = Copies(network, evaluated);
-                (double ctlFirst, double ctlSecond) = Copies(network, control);
-                csv.WriteLine($"{step},{tokens},{trainLoss:F6},{first:F6},{second:F6},{second - first:F6},{ctlSecond - ctlFirst:F6}");
+                (double first, double second, double right) = Copies(network, evaluated);
+                (double ctlFirst, double ctlSecond, _) = Copies(network, control);
+                csv.WriteLine($"{step},{tokens},{trainLoss:F6},{first:F6},{second:F6},{second - first:F6},{ctlSecond - ctlFirst:F6},{right:F6}");
                 csv.Flush();
                 if (traceCsv != null)
                 {
-                    traceCsv.WriteLine($"{step},{tokens},{trainLoss:F6},{first:F6},{second:F6},{second - first:F6},{Measure.BestHead(network, traceBatch):F6}");
+                    traceCsv.WriteLine($"{step},{tokens},{trainLoss:F6},{first:F6},{second:F6},{second - first:F6},{Measure.BestHead(network, traceBatch):F6},{right:F6}");
                     traceCsv.Flush();
                 }
                 Console.WriteLine($"step {step,5} | {tokens / 1e6,6:F1}M | first {first:F2} second {second:F2} " +
-                                  $"score {second - first:+0.00;-0.00} | {Clock.Elapsed.TotalSeconds,5:F0}s");
+                                  $"score {second - first:+0.00;-0.00} | right {right * 100,5:F1}% | {Clock.Elapsed.TotalSeconds,5:F0}s");
             }
         }
 
@@ -162,20 +162,20 @@ internal static class Program
         return batches;
     }
 
-    /// <summary>Loss on the first copy and on the second, averaged over a set of batches.</summary>
-    internal static (double First, double Second) Copies(Network network, List<(Tensor X, Tensor Y)> batches)
+    /// <summary>Loss on both copies and accuracy on the second, averaged over a set of batches.</summary>
+    internal static (double First, double Second, double Right) Copies(Network network, List<(Tensor X, Tensor Y)> batches)
     {
-        double first = 0, second = 0;
+        double first = 0, second = 0, right = 0;
         using (torch.no_grad())
         {
             foreach ((Tensor x, Tensor y) in batches)
             {
                 using var scope = torch.NewDisposeScope();
-                (double f, double s) = OneCopy(network, x, y);
-                first += f; second += s;
+                (double f, double s, double r) = OneCopy(network, x, y);
+                first += f; second += s; right += r;
             }
         }
-        return (first / batches.Count, second / batches.Count);
+        return (first / batches.Count, second / batches.Count, right / batches.Count);
     }
 
     /// <summary>
@@ -183,12 +183,16 @@ internal static class Program
     /// position that answers the first token of the second copy belongs to neither
     /// half: nothing earlier says what that token is.
     /// </summary>
-    internal static (double First, double Second) OneCopy(Network network, Tensor x, Tensor y)
+    internal static (double First, double Second, double Right) OneCopy(Network network, Tensor x, Tensor y)
     {
         long half = (x.shape[1] + 1) / 2;
-        Tensor nll = Nll(network.forward(x), y);
+        Tensor logits = network.forward(x);
+        Tensor nll = Nll(logits, y);
+        long tail = x.shape[1] - half;
+        Tensor correct = logits.narrow(1, half, tail).argmax(-1).eq(y.narrow(1, half, tail));
         return (nll.narrow(1, 0, half - 1).mean().item<float>(),
-                nll.narrow(1, half, x.shape[1] - half).mean().item<float>());
+                nll.narrow(1, half, tail).mean().item<float>(),
+                correct.to_type(ScalarType.Float32).mean().item<float>());
     }
 
     /// <summary>The loss of every position: how much the right token cost.</summary>

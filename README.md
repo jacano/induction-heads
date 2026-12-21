@@ -1,5 +1,7 @@
 # Induction heads, from nothing
 
+[![Validate](https://github.com/jacano/induction-heads/actions/workflows/ci.yml/badge.svg)](https://github.com/jacano/induction-heads/actions/workflows/ci.yml)
+
 A small network reads a random string, and then the same string again. It has
 59,648 weights.
 
@@ -52,9 +54,9 @@ public override Tensor forward(Tensor x, bool keep)
     Tensor q = qkv.select(2, 0).transpose(1, 2);     // 2 heads of 32 numbers
     Tensor k = qkv.select(2, 1).transpose(1, 2);
     Tensor v = qkv.select(2, 2).transpose(1, 2);
-    Tensor shares = (q.matmul(k.transpose(-2, -1)) / Math.Sqrt(_dHead))
+    Tensor attentionWeights = (q.matmul(k.transpose(-2, -1)) / Math.Sqrt(_dHead))
         .masked_fill(ahead, double.NegativeInfinity).softmax(-1);
-    return x + _project.forward(shares.matmul(v).transpose(1, 2).reshape(batch, length, width));
+    return x + _project.forward(attentionWeights.matmul(v).transpose(1, 2).reshape(batch, length, width));
 }
 ```
 
@@ -128,7 +130,8 @@ make run
 `make run` trains the 3-block model of the article. `make control` runs the
 one-block control. A run uses AdamW with a peak learning rate of 0.003 and
 weight decay 0.01, 200 warm-up steps, a cosine schedule and 6,000 steps of 128
-strings. It logs one row every 25 steps.
+strings. It logs one row every 25 steps; the last column is the accuracy on the
+second copy, over the fixed evaluation batches.
 
 You need the .NET SDK 11 or newer. The first build downloads libtorch, a few
 hundred megabytes.
@@ -144,3 +147,7 @@ hundred megabytes.
 `make trace` records the best head at every checkpoint, which is the second
 panel of the birth figure. `make figures` redraws from the CSVs in `runs/`.
 `dotnet run -c Release -- --help` lists every flag.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

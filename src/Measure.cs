@@ -43,7 +43,7 @@ internal static class Measure
 
     private static void Heads(Network network, Tensor seq)
     {
-        Console.WriteLine("share of attention, queries in the second copy");
+        Console.WriteLine("fraction of attention, queries in the second copy");
         Console.WriteLine($"{"head",6}{"prev",8}{"earlier copy",15}{"after it",11}");
         using (torch.no_grad())
         {
@@ -97,7 +97,7 @@ internal static class Measure
 
 
 
-    /// <summary>Loss on each copy, and the share of right tokens, for one arrangement.</summary>
+    /// <summary>Loss on each copy, and the fraction of right tokens, for one arrangement.</summary>
     private static (double First, double Second, double Right) Check(Network network, Tensor seq, int start)
     {
         using (torch.no_grad())
@@ -116,7 +116,7 @@ internal static class Measure
         }
     }
 
-    /// <summary>The largest share of attention that any head gives to the answer position.</summary>
+    /// <summary>The largest fraction of attention that any head gives to the answer position.</summary>
     public static double BestHead(Network network, Tensor first)
     {
         Tensor seq = torch.cat([first, first], dim: 1);

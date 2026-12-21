@@ -66,13 +66,13 @@ internal sealed class Block : torch.nn.Module<Tensor, Tensor>
         Tensor k = mixed.select(2, 1).transpose(1, 2);
         Tensor v = mixed.select(2, 2).transpose(1, 2);
 
-        Tensor shares = (q.matmul(k.transpose(-2, -1)) / Math.Sqrt(_dHead));
+        Tensor attentionWeights = (q.matmul(k.transpose(-2, -1)) / Math.Sqrt(_dHead));
         // A position may only look at itself and at what came before it.
         Tensor ahead = torch.triu(torch.ones(length, length, dtype: ScalarType.Bool), 1);
-        shares = shares.masked_fill(ahead, double.NegativeInfinity).softmax(-1);
-        if (keep) Attention = shares.detach();
+        attentionWeights = attentionWeights.masked_fill(ahead, double.NegativeInfinity).softmax(-1);
+        if (keep) Attention = attentionWeights.detach();
 
-        Tensor outv = shares.matmul(v).transpose(1, 2).reshape(batch, length, width);
+        Tensor outv = attentionWeights.matmul(v).transpose(1, 2).reshape(batch, length, width);
         return x + _project.forward(outv);
     }
 }
