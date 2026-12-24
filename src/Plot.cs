@@ -128,14 +128,14 @@ public static class Plot
 
     /// <summary>
     /// What the network says on day 2 of one walk, at 3 checkpoints: the start, the
-    /// one closest to half of the test tokens right, and the last.
+    /// one closest to half of day 2 right in the test walks, and the last.
     /// </summary>
     private static void Answers(string runsDir, string path)
     {
         string source = Path.Combine(runsDir, "answers.csv");
         if (!File.Exists(source)) return;
         List<string[]> rows = File.ReadLines(source).Skip(1).Select(line => line.Split(',')).ToList();
-        string[] walk = Walk.Example.Select(thing => Walk.Things[thing]).ToArray();
+        string[] walk = Walk.Example.Select(word => Walk.Words[word]).ToArray();
 
         StringBuilder svg = Canvas(530, "The same walk, at 3 moments of the training", "");
         Key(svg, 78, "#e8f0fe", "#1a73e8", "right answer");
@@ -148,7 +148,7 @@ public static class Plot
         {
             string[] row = rows.First(r => r[0] == step);
             string[] said = [walk[0], .. row[3].Split(' ')];
-            Cards(svg, top, $"day 2, after {F(Num(row[1]) / 1e6, 1)} million tokens (all the test walks: {F(Num(row[2]) * 100, Num(row[2]) > 0.99 ? 1 : 0)}% right)", said,
+            Cards(svg, top, $"day 2, after {F(Num(row[1]) / 1e6, 1)} million words (all the test walks: {F(Num(row[2]) * 100, Num(row[2]) > 0.99 ? 1 : 0)}% right)", said,
                 i => i == 0 ? ("#ffffff", AxisColor)
                     : said[i] == walk[i] ? ("#e8f0fe", "#1a73e8") : ("#fee2e2", "#f87171"));
             top += 90;
@@ -195,10 +195,10 @@ public static class Plot
             new() { Label = "3 blocks (59,648 weights)", Color = "#1a73e8", Points = three.Select(r => (r.Tokens / 1e6, r.Score)).ToList() },
         ];
 
-        StringBuilder svg = Canvas(H, "Induction score against tokens seen", "loss on day 2 minus the loss on day 1");
+        StringBuilder svg = Canvas(H, "Induction score against words read", "loss on day 2 minus the loss on day 1");
         Box box = new() { Left = 78, Top = 62, Width = 780, Height = 320, XMin = 0, XMax = 12, YMin = -4.8, YMax = 0.2 };
         Grid(svg, box, [0, 2, 4, 6, 8, 10, 12], [0, -1, -2, -3, -4], v => F(v, 0), v => F(v, 0),
-            "tokens seen (millions)", "induction score");
+            "words read (millions)", "induction score");
         svg.Append($"<line x1=\"{F(box.Left, 1)}\" y1=\"{F(box.Py(0), 1)}\" x2=\"{F(box.Left + box.Width, 1)}\" y2=\"{F(box.Py(0), 1)}\" stroke=\"#444\" stroke-width=\"1\"/>\n");
         foreach (Run run in runs) if (run.Points.Count > 0) Line(svg, box, run.Points, run.Color, run.Width);
         Legend(svg, 610, 215, runs);
@@ -210,10 +210,10 @@ public static class Plot
         List<Row> rows = Read(Path.Combine(runsDir, "trace.csv"));
         if (rows.Count == 0) return;
 
-        StringBuilder svg = Canvas(720, "The same run, read two ways", "");
+        StringBuilder svg = Canvas(720, "Loss and attention during the training", "");
         Box top = new() { Left = 78, Top = 70, Width = 780, Height = 260, XMin = 0, XMax = 12, YMin = 0, YMax = 5.2 };
         Grid(svg, top, [0, 2, 4, 6, 8, 10, 12], [0, 1, 2, 3, 4, 5], v => F(v, 0), v => F(v, 0),
-            "", "loss per token");
+            "", "loss per word");
         Line(svg, top, rows.Select(r => (r.Tokens / 1e6, r.First)).ToList(), "#1a73e8", 2.0);
         Line(svg, top, rows.Select(r => (r.Tokens / 1e6, r.Second)).ToList(), "#e8710a", 2.0);
         Legend(svg, 640, 190, [
@@ -223,7 +223,7 @@ public static class Plot
 
         Box bottom = new() { Left = 78, Top = 400, Width = 780, Height = 200, XMin = 0, XMax = 12, YMin = 0, YMax = 1 };
         Grid(svg, bottom, [0, 2, 4, 6, 8, 10, 12], [0, 0.2, 0.4, 0.6, 0.8, 1.0], v => F(v, 0), v => F(v, 1),
-            "tokens seen (millions)", "fraction of attention");
+            "words read (millions)", "fraction of attention");
         // The trace uses 24-token walks. A query at p on day 2 sees p + 1
         // tokens, so uniform attention puts 1 / (p + 1) on each. Average p = 24..46.
         double chance = Enumerable.Range(24, 23).Average(p => 1.0 / (p + 1));

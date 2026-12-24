@@ -5,9 +5,9 @@
 //   make run ARGS="--seed 3"          # another seed
 //
 // The task is a random walk through a town, then the same walk again: a list of
-// the things you pass, on day 1 and on day 2. Day 1 cannot be guessed. Day 2 can,
+// the words you pass, on day 1 and on day 2. Day 1 cannot be guessed. Day 2 can,
 // but only by a circuit nobody asked for: find the last time you passed this
-// thing, and copy the thing that followed it. Walk.cs has the words.
+// word, and copy the word that followed it. Walk.cs has the words.
 //
 // The article is at https://jacano.github.io/blog/induction-heads-the-jump-from-nothing-to-a-circuit/
 
@@ -21,7 +21,7 @@ namespace Induction;
 internal static class Program
 {
     // The settings the article uses.
-    private const int Vocab = 96;      // things you can pass on a walk
+    private const int Vocab = 96;      // different words
     private const int Context = 64;    // the longest input is 2 × 32 - 1 tokens
     private const int Width = 64;      // numbers per position
     private const int Heads = 2;       // heads per block
@@ -68,7 +68,7 @@ internal static class Program
 
         var network = new Network(Vocab, Context, Width, Heads, blocks);
         long weights = network.parameters().Sum(p => p.numel());
-        Console.WriteLine($"task: {Vocab} things, walk length {LMin}..{LMax} | " +
+        Console.WriteLine($"task: {Vocab} words, walk length {LMin}..{LMax} | " +
                           $"network: {weights:N0} weights, {blocks} block(s), {Heads} heads, width {Width}");
 
         if (StringArg(args, "measure", null) is { Length: > 0 } saved)

@@ -28,7 +28,7 @@ internal static class Measure
         Console.WriteLine("what the network is shown                day 2   right");
         Row(network, "the same walk twice", torch.cat([a, a], 1), L);
         Row(network, "a different walk", torch.cat([a, different], 1), L);
-        Row(network, "the same things, shuffled", torch.cat([a, shuffled], 1), L);
+        Row(network, "the same words, shuffled", torch.cat([a, shuffled], 1), L);
         Row(network, "the same walk, 4 in between", torch.cat([a, gap, a], 1), L + 4);
 
         Heads(network, torch.cat([a, a], 1));

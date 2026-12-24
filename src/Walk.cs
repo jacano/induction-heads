@@ -1,5 +1,5 @@
 // The words behind the tokens. The network only sees the numbers 0 to 95; each
-// number is one thing you can pass on a walk, and this table prints it as a word.
+// number is a token, the name of one word, and this table prints the word.
 
 using TorchSharp;
 using static TorchSharp.torch;
@@ -8,7 +8,7 @@ namespace Induction;
 
 internal static class Walk
 {
-    public static readonly string[] Things =
+    public static readonly string[] Words =
     [
         "tree", "bench", "bakery", "fountain", "church", "statue", "bridge", "school",
         "market", "park", "museum", "library", "bank", "hotel", "station", "pharmacy",
@@ -24,13 +24,13 @@ internal static class Walk
         "balcony", "porch", "doorway", "courtyard", "greenhouse", "pier", "harbor", "beach",
     ];
 
-    /// <summary>The walk of the article: the first 8 things of the table.</summary>
+    /// <summary>The walk of the article: the first 8 words of the table.</summary>
     public static readonly long[] Example = [0, 1, 2, 3, 4, 5, 6, 7];
 
     /// <summary>
     /// The network reads the same walk on 2 days, and this is what it says on the
-    /// second. The first thing of day 2 cannot be known, so the answers start at the
-    /// second and there is one less than there are things.
+    /// second. The first word of day 2 cannot be known, so the answers start at the
+    /// second and there is one less than there are words.
     /// </summary>
     public static string[] Answers(Network network, long[] day)
     {
@@ -40,7 +40,7 @@ internal static class Walk
             Tensor seen = torch.tensor(day.Concat(day).ToArray()).unsqueeze(0);
             Tensor said = network.forward(seen).argmax(-1);
             return Enumerable.Range(day.Length, day.Length - 1)
-                .Select(p => Things[said[0, p].item<long>()]).ToArray();
+                .Select(p => Words[said[0, p].item<long>()]).ToArray();
         }
     }
 
@@ -48,12 +48,12 @@ internal static class Walk
     public static void Show(Network network)
     {
         // Its own generator, so that showing a walk does not change any measured number.
-        int[] walk = Enumerable.Range(0, Things.Length).ToArray();
+        int[] walk = Enumerable.Range(0, Words.Length).ToArray();
         new Random(8).Shuffle(walk);
-        long[] day = walk.Take(8).Select(thing => (long)thing).ToArray();
+        long[] day = walk.Take(8).Select(word => (long)word).ToArray();
 
-        Console.WriteLine("one new walk, on 2 days; on day 2 the network says each next thing");
-        Console.WriteLine($"  day 1            {string.Join(' ', day.Select(thing => Things[thing]))}");
-        Console.WriteLine($"  day 2, answers   {Things[day[0]]} -> {string.Join(' ', Answers(network, day))}");
+        Console.WriteLine("one new walk, on 2 days; on day 2 the network says each next word");
+        Console.WriteLine($"  day 1            {string.Join(' ', day.Select(word => Words[word]))}");
+        Console.WriteLine($"  day 2, answers   {Words[day[0]]} -> {string.Join(' ', Answers(network, day))}");
     }
 }

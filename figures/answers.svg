@@ -24,7 +24,7 @@
 <text x="718" y="127" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">bridge</text>
 <rect x="771" y="100" width="92" height="44" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
 <text x="817" y="127" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">school</text>
-<text x="78" y="186" font-size="14" font-weight="600" fill="#64748b">day 2, after 2.0 million tokens (all the test walks: 6% right)</text>
+<text x="78" y="186" font-size="14" font-weight="600" fill="#64748b">day 2, after 2.0 million words (all the test walks: 6% right)</text>
 <rect x="78" y="196" width="92" height="44" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
 <text x="124" y="223" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">tree</text>
 <rect x="177" y="196" width="92" height="44" rx="8" fill="#fee2e2" stroke="#f87171" stroke-width="1.4"/>
@@ -41,7 +41,7 @@
 <text x="718" y="223" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">greenhouse</text>
 <rect x="771" y="196" width="92" height="44" rx="8" fill="#fee2e2" stroke="#f87171" stroke-width="1.4"/>
 <text x="817" y="223" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">greenhouse</text>
-<text x="78" y="276" font-size="14" font-weight="600" fill="#64748b">day 2, after 2.9 million tokens (all the test walks: 50% right)</text>
+<text x="78" y="276" font-size="14" font-weight="600" fill="#64748b">day 2, after 2.9 million words (all the test walks: 50% right)</text>
 <rect x="78" y="286" width="92" height="44" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
 <text x="124" y="313" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">tree</text>
 <rect x="177" y="286" width="92" height="44" rx="8" fill="#fee2e2" stroke="#f87171" stroke-width="1.4"/>
@@ -58,7 +58,7 @@
 <text x="718" y="313" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">bridge</text>
 <rect x="771" y="286" width="92" height="44" rx="8" fill="#fee2e2" stroke="#f87171" stroke-width="1.4"/>
 <text x="817" y="313" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">bakery</text>
-<text x="78" y="366" font-size="14" font-weight="600" fill="#64748b">day 2, after 29.8 million tokens (all the test walks: 99.9% right)</text>
+<text x="78" y="366" font-size="14" font-weight="600" fill="#64748b">day 2, after 29.8 million words (all the test walks: 99.9% right)</text>
 <rect x="78" y="376" width="92" height="44" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
 <text x="124" y="403" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">tree</text>
 <rect x="177" y="376" width="92" height="44" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4"/>
