@@ -123,6 +123,55 @@ public static class Plot
         Directory.CreateDirectory(figDir);
         Jump(runsDir, Path.Combine(figDir, "jump.svg"));
         Birth(runsDir, Path.Combine(figDir, "birth.svg"));
+        Answers(runsDir, Path.Combine(figDir, "answers.svg"));
+    }
+
+    /// <summary>
+    /// What the network says on day 2 of one walk, at 3 checkpoints: the start, the
+    /// one closest to half of the test tokens right, and the last.
+    /// </summary>
+    private static void Answers(string runsDir, string path)
+    {
+        string source = Path.Combine(runsDir, "answers.csv");
+        if (!File.Exists(source)) return;
+        List<string[]> rows = File.ReadLines(source).Skip(1).Select(line => line.Split(',')).ToList();
+        string[] walk = Walk.Example.Select(thing => Walk.Things[thing]).ToArray();
+
+        StringBuilder svg = Canvas(530, "The same walk, at 3 moments of the training", "");
+        Key(svg, 78, "#e8f0fe", "#1a73e8", "right answer");
+        Key(svg, 210, "#fee2e2", "#f87171", "wrong answer");
+        Key(svg, 346, "#ffffff", AxisColor, "what the network is given");
+        Cards(svg, 90, "day 1", walk, _ => ("#ffffff", AxisColor));
+
+        double top = 186;
+        foreach (string step in new[] { "400", "575", rows[^1][0] })
+        {
+            string[] row = rows.First(r => r[0] == step);
+            string[] said = [walk[0], .. row[3].Split(' ')];
+            Cards(svg, top, $"day 2, after {F(Num(row[1]) / 1e6, 1)} million tokens (all the test walks: {F(Num(row[2]) * 100, Num(row[2]) > 0.99 ? 1 : 0)}% right)", said,
+                i => i == 0 ? ("#ffffff", AxisColor)
+                    : said[i] == walk[i] ? ("#e8f0fe", "#1a73e8") : ("#fee2e2", "#f87171"));
+            top += 90;
+        }
+        Save(svg, path);
+    }
+
+    private static void Key(StringBuilder svg, double x, string fill, string stroke, string text)
+    {
+        svg.Append($"<rect x=\"{F(x, 0)}\" y=\"40\" width=\"14\" height=\"14\" rx=\"3\" fill=\"{fill}\" stroke=\"{stroke}\" stroke-width=\"1.4\"/>\n");
+        svg.Append($"<text x=\"{F(x + 21, 0)}\" y=\"52\" font-size=\"13\" fill=\"{TextColor}\">{text}</text>\n");
+    }
+
+    private static void Cards(StringBuilder svg, double y, string label, string[] words, Func<int, (string Fill, string Stroke)> look)
+    {
+        svg.Append($"<text x=\"78\" y=\"{F(y, 0)}\" font-size=\"14\" font-weight=\"600\" fill=\"{TextColor}\">{label}</text>\n");
+        for (int i = 0; i < words.Length; i++)
+        {
+            double x = 78 + i * 99;
+            (string fill, string stroke) = look(i);
+            svg.Append($"<rect x=\"{F(x, 0)}\" y=\"{F(y + 10, 0)}\" width=\"92\" height=\"44\" rx=\"8\" fill=\"{fill}\" stroke=\"{stroke}\" stroke-width=\"1.4\"/>\n");
+            svg.Append($"<text x=\"{F(x + 46, 0)}\" y=\"{F(y + 37, 0)}\" font-size=\"15\" font-weight=\"600\" fill=\"#0f172a\" text-anchor=\"middle\">{words[i]}</text>\n");
+        }
     }
 
     private static void Save(StringBuilder svg, string path)

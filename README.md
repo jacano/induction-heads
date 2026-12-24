@@ -9,7 +9,7 @@ of 59,648 weights reads the 2 days and learns to do the same.
 Day 1 costs 4.6, the price of a guess among 96 _tokens_. Day 2 starts there and
 ends at 0.01, with 99.9% of the tokens right. That fall is an **induction head**:
 a circuit that finds the last time it passed the thing it is reading, and copies
-what came after it. It is the smallest machine behind in-context learning.
+what came after it. It is a small example of in-context learning.
 
 | Property | Value |
 | --- | ---: |
@@ -89,6 +89,15 @@ The score is a difference of two prices, and each 2.3 is a factor of ten in the
 chance: −4.6 means the network is about a hundred times more likely to be right
 on day 2 than on day 1.
 
+## The same walk, at 3 moments
+
+![What the network says on day 2 at 3 checkpoints](figures/answers.svg)
+
+This is the walk of the example above. The checkpoints are step 400, step 575,
+which is the closest to half of the evaluation tokens right, and the last one.
+`runs/answers.csv` has the answers at every checkpoint. It comes from a repeat of
+the published run; the two differ a little in the decimals.
+
 ## The circuit
 
 ![The loss and the head, against tokens seen](figures/birth.svg)
@@ -166,11 +175,11 @@ hundred megabytes.
 | `src/Program.cs` | the task, the training loop, the CSV |
 | `src/Network.cs` | three blocks of attention and nothing else |
 | `src/Measure.cs` | the head table, the controls and the ablations |
-| `src/Plot.cs` | the two figures, from the CSVs |
+| `src/Plot.cs` | the three figures, from the CSVs |
 
 `make seeds` runs the nine runs of the article, about 35 minutes.
-`make trace` records the best head at every checkpoint, which is the second
-panel of the birth figure. `make figures` redraws from the CSVs in `runs/`.
+`make trace` records, at every checkpoint, the best head and the answers on the
+example walk: the second panel of the birth figure, and the answers figure. `make figures` redraws from the CSVs in `runs/`.
 `dotnet run -c Release -- --help` lists every flag.
 
 ## License

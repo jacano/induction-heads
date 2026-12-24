@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="530" viewBox="0 0 900 530" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif">
+<rect width="900" height="530" fill="#ffffff"/>
+<text x="78" y="26" font-size="17" font-weight="600" fill="#64748b">The same walk, at 3 moments of the training</text>
+<rect x="78" y="40" width="14" height="14" rx="3" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4"/>
+<text x="99" y="52" font-size="13" fill="#64748b">right answer</text>
+<rect x="210" y="40" width="14" height="14" rx="3" fill="#fee2e2" stroke="#f87171" stroke-width="1.4"/>
+<text x="231" y="52" font-size="13" fill="#64748b">wrong answer</text>
+<rect x="346" y="40" width="14" height="14" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="367" y="52" font-size="13" fill="#64748b">what the network is given</text>
+<text x="78" y="90" font-size="14" font-weight="600" fill="#64748b">day 1</text>
+<rect x="78" y="100" width="92" height="44" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="124" y="127" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">tree</text>
+<rect x="177" y="100" width="92" height="44" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="223" y="127" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">bench</text>
+<rect x="276" y="100" width="92" height="44" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="322" y="127" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">bakery</text>
+<rect x="375" y="100" width="92" height="44" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="421" y="127" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">fountain</text>
+<rect x="474" y="100" width="92" height="44" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="520" y="127" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">church</text>
+<rect x="573" y="100" width="92" height="44" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="619" y="127" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">statue</text>
+<rect x="672" y="100" width="92" height="44" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="718" y="127" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">bridge</text>
+<rect x="771" y="100" width="92" height="44" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="817" y="127" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">school</text>
+<text x="78" y="186" font-size="14" font-weight="600" fill="#64748b">day 2, after 2.0 million tokens (all the test walks: 6% right)</text>
+<rect x="78" y="196" width="92" height="44" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="124" y="223" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">tree</text>
+<rect x="177" y="196" width="92" height="44" rx="8" fill="#fee2e2" stroke="#f87171" stroke-width="1.4"/>
+<text x="223" y="223" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">playground</text>
+<rect x="276" y="196" width="92" height="44" rx="8" fill="#fee2e2" stroke="#f87171" stroke-width="1.4"/>
+<text x="322" y="223" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">greenhouse</text>
+<rect x="375" y="196" width="92" height="44" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4"/>
+<text x="421" y="223" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">fountain</text>
+<rect x="474" y="196" width="92" height="44" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4"/>
+<text x="520" y="223" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">church</text>
+<rect x="573" y="196" width="92" height="44" rx="8" fill="#fee2e2" stroke="#f87171" stroke-width="1.4"/>
+<text x="619" y="223" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">greenhouse</text>
+<rect x="672" y="196" width="92" height="44" rx="8" fill="#fee2e2" stroke="#f87171" stroke-width="1.4"/>
+<text x="718" y="223" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">greenhouse</text>
+<rect x="771" y="196" width="92" height="44" rx="8" fill="#fee2e2" stroke="#f87171" stroke-width="1.4"/>
+<text x="817" y="223" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">greenhouse</text>
+<text x="78" y="276" font-size="14" font-weight="600" fill="#64748b">day 2, after 2.9 million tokens (all the test walks: 50% right)</text>
+<rect x="78" y="286" width="92" height="44" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="124" y="313" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">tree</text>
+<rect x="177" y="286" width="92" height="44" rx="8" fill="#fee2e2" stroke="#f87171" stroke-width="1.4"/>
+<text x="223" y="313" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">statue</text>
+<rect x="276" y="286" width="92" height="44" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4"/>
+<text x="322" y="313" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">bakery</text>
+<rect x="375" y="286" width="92" height="44" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4"/>
+<text x="421" y="313" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">fountain</text>
+<rect x="474" y="286" width="92" height="44" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4"/>
+<text x="520" y="313" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">church</text>
+<rect x="573" y="286" width="92" height="44" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4"/>
+<text x="619" y="313" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">statue</text>
+<rect x="672" y="286" width="92" height="44" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4"/>
+<text x="718" y="313" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">bridge</text>
+<rect x="771" y="286" width="92" height="44" rx="8" fill="#fee2e2" stroke="#f87171" stroke-width="1.4"/>
+<text x="817" y="313" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">bakery</text>
+<text x="78" y="366" font-size="14" font-weight="600" fill="#64748b">day 2, after 29.8 million tokens (all the test walks: 99.9% right)</text>
+<rect x="78" y="376" width="92" height="44" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="124" y="403" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">tree</text>
+<rect x="177" y="376" width="92" height="44" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4"/>
+<text x="223" y="403" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">bench</text>
+<rect x="276" y="376" width="92" height="44" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4"/>
+<text x="322" y="403" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">bakery</text>
+<rect x="375" y="376" width="92" height="44" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4"/>
+<text x="421" y="403" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">fountain</text>
+<rect x="474" y="376" width="92" height="44" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4"/>
+<text x="520" y="403" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">church</text>
+<rect x="573" y="376" width="92" height="44" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4"/>
+<text x="619" y="403" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">statue</text>
+<rect x="672" y="376" width="92" height="44" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4"/>
+<text x="718" y="403" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">bridge</text>
+<rect x="771" y="376" width="92" height="44" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.4"/>
+<text x="817" y="403" font-size="15" font-weight="600" fill="#0f172a" text-anchor="middle">school</text>
+</svg>

@@ -21,8 +21,8 @@ help:
 	@echo make run        one run: 6,000 steps, about 4 minutes
 	@echo make control    the one-block run: it learns a habit, not the task
 	@echo make seeds      the nine runs behind the article, about 35 minutes
-	@echo make trace      the run that records the head at every checkpoint
-	@echo make figures    redraw the two figures from the CSVs in runs/
+	@echo make trace      the run that records the head and the answers at every checkpoint
+	@echo make figures    redraw the three figures from the CSVs in runs/
 	@echo make clean      remove the build output
 	@echo make publish MESSAGE=what changed   validate, commit and push
 	@echo make status     show the working tree and the branch
@@ -64,8 +64,9 @@ seeds: build
 	$(DOTNET) run -c Release --no-build -- --blocks 2 --seed 2
 	$(DOTNET) run -c Release --no-build -- --blocks 3 --seed 2
 
-# The same three-block run, but it also records what the best head looks at, one
-# row per checkpoint. That is the second panel of the birth figure.
+# The same three-block run, but it also records what the best head looks at and
+# what the network answers on the example walk, one row per checkpoint. Those are
+# the second panel of the birth figure and the answers figure.
 trace: build
 	$(DOTNET) run -c Release --no-build -- --blocks 3 --seed 0 --trace
 

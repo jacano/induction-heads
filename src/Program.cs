@@ -89,6 +89,9 @@ internal static class Program
         using StreamWriter? traceCsv = trace ? new StreamWriter("runs/trace.csv") : null;
         if (traceCsv != null) traceCsv.NewLine = "\n";
         traceCsv?.WriteLine("step,tokens,loss,first,second,score,head,right");
+        using StreamWriter? answersCsv = trace ? new StreamWriter("runs/answers.csv") : null;
+        if (answersCsv != null) answersCsv.NewLine = "\n";
+        answersCsv?.WriteLine("step,tokens,right,answers");
 
         long tokens = 0;
         double trainLoss = 0;
@@ -125,13 +128,15 @@ internal static class Program
                     traceCsv.WriteLine($"{step},{tokens},{trainLoss:F6},{first:F6},{second:F6},{second - first:F6},{Measure.BestHead(network, traceBatch):F6},{right:F6}");
                     traceCsv.Flush();
                 }
+                answersCsv?.WriteLine($"{step},{tokens},{right:F6},{string.Join(' ', Walk.Answers(network, Walk.Example))}");
                 Console.WriteLine($"step {step,5} | {tokens / 1e6,6:F1}M | day 1 {first:F2} day 2 {second:F2} " +
                                   $"score {second - first:+0.00;-0.00} | right {right * 100,5:F1}% | {Clock.Elapsed.TotalSeconds,5:F0}s");
             }
         }
 
-        // Plot.WriteAll reads the trace back, so close the writer before it runs.
+        // Plot.WriteAll reads both files back, so close the writers before it runs.
         traceCsv?.Dispose();
+        answersCsv?.Dispose();
 
         network.save(Path.ChangeExtension(csvPath, ".dat"));
         Console.WriteLine($"wrote {csvPath} | {Clock.Elapsed.TotalSeconds:F0}s");
@@ -234,7 +239,7 @@ internal static class Program
         Console.WriteLine("  --steps N     training steps (default 6000)");
         Console.WriteLine("  --lr X        peak learning rate (default 0.003)");
         Console.WriteLine("  --out PATH    CSV path (default runs/<depth>-s<seed>.csv)");
-        Console.WriteLine("  --trace       also log the best head at every checkpoint");
+        Console.WriteLine("  --trace       also log the best head and the answers at every checkpoint");
         Console.WriteLine("  --measure PATH  measure a saved network again, and exit");
         Console.WriteLine("  --figures     redraw the figures from runs/ and exit");
         Console.WriteLine("  --help        show this text");
