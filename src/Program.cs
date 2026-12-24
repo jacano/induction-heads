@@ -58,7 +58,7 @@ internal static class Program
         int seed = IntArg(args, "seed", Seed);
         int steps = IntArg(args, "steps", Steps);
         double lr0 = DoubleArg(args, "lr", Lr);
-        string depth = blocks == 1 ? "one-block" : blocks == 3 ? "three-blocks" : "two-blocks";
+        string depth = blocks switch { 1 => "one-block", 2 => "two-blocks", 3 => "three-blocks", _ => $"{blocks}-blocks" };
         string csvPath = StringArg(args, "out", $"runs/{depth}-s{seed}.csv");
         bool trace = Array.IndexOf(args, "--trace") >= 0;
 

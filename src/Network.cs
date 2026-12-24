@@ -1,4 +1,4 @@
-// The Network: two attention blocks and nothing else.
+// The Network: attention blocks and nothing else. The article uses three.
 //
 // Each position holds a vector of `width` numbers. One table turns a token into
 // that vector, and a second table says where in the string the token sits. Each

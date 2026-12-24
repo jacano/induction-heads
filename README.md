@@ -6,7 +6,7 @@ A small network reads a random string, and then the same string again. It has
 59,648 weights.
 
 The first reading costs 4.6, the price of a guess among 96 _tokens_. The second
-starts there and ends at 0.01, with every token right. That fall is an
+starts there and ends at 0.01, with 99.9% of the tokens right. That fall is an
 **induction head**: a circuit that finds the earlier copy of the token it is
 reading, and copies what came after it. It is the smallest machine behind
 in-context learning.
@@ -17,7 +17,7 @@ in-context learning.
 | the data | random strings from 96 tokens, built on the fly |
 | the model | **three attention blocks, 2 heads, 64 numbers: 59,648 weights** |
 | a run | **about 4 minutes on a laptop CPU** |
-| result | **0.01 on the second copy, from 4.6; every token right** |
+| result | **0.01 on the second copy, from 4.6; 99.9% of the tokens right** |
 
 Companion code for
 [the article](https://jacano.github.io/blog/induction-heads-the-jump-from-nothing-to-a-circuit/).
@@ -78,6 +78,9 @@ table as the input, read from the other side.
 | 1 | 3.76 | 14.0% |
 | 2 | 0.29 | 92.7% |
 | **3** | **0.01** | **100.0%** |
+
+This table uses one fresh batch of 24-token strings. On the 24 evaluation batches, with
+lengths from 8 to 32, the 3-block run gets 99.9% right.
 
 The score is a difference of two prices, and each 2.3 is a factor of ten in the
 chance: −4.6 means the network is about a hundred times more likely to be right
