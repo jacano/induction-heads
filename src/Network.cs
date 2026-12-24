@@ -28,10 +28,14 @@ internal sealed class Block : torch.nn.Module<Tensor, Tensor>
 
     public void Save() => _saved = _project.weight.detach().clone();
 
+    /// <summary>
+    /// Turn one head off. The projection reads the heads side by side, so a head is
+    /// a range of its input: dimension 1 of the weight, which is [output, input].
+    /// </summary>
     public void Mute(int head)
     {
         using (torch.no_grad())
-            _project.weight.index_fill_(0, torch.arange(head * _dHead, (head + 1) * _dHead, dtype: ScalarType.Int64), 0);
+            _project.weight.index_fill_(1, torch.arange(head * _dHead, (head + 1) * _dHead, dtype: ScalarType.Int64), 0);
     }
 
     public void MuteAll()

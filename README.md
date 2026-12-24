@@ -104,11 +104,28 @@ Block 0 sends the previous token forward. Block 2 reads it: a head looks for
 the position whose previous token is the token it is reading now, which is
 `p - L + 1`, and copies what sits there.
 
-The two ends are the circuit. Remove block 0 or block 2 and the network is back
-to guessing; one block cannot hold both ends. The ablation also shows that the
-circuit is redundant: with only the 0.955 head off, the network still answers
-99.2% of the second copy. Head L2H0, at 0.507 on the answer position, carries
-part of the same work.
+The two ends are the circuit. Turn one part off and measure the second copy again:
+
+| turned off | right | loss |
+| --- | ---: | ---: |
+| nothing | 99.9% | 0.01 |
+| L0H0, which sends the previous token | 9.0% | 8.17 |
+| L0H1 | 95.5% | 0.27 |
+| L1H0 | 99.9% | 0.06 |
+| L1H1 | 82.4% | 1.17 |
+| L2H0 | 99.9% | 0.01 |
+| L2H1, the induction head | 0.0% | 6.48 |
+| block 0 | 4.5% | 7.82 |
+| block 1 | 71.6% | 1.55 |
+| block 2 | 1.1% | 5.87 |
+
+L0H0 and L2H1 carry the task, and one block cannot hold both. L1H1 helps, and the
+other three heads hardly matter. Earlier versions of this table were wrong: the program
+cleared the output side of the projection, which damages both heads of a block, instead
+of the input side, which holds one head.
+
+`dotnet run -c Release -- --measure runs/three-blocks-s0.dat` measures a trained
+network again without training it.
 
 ## What it takes
 

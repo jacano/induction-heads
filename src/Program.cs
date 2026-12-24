@@ -70,6 +70,13 @@ internal static class Program
         Console.WriteLine($"task: {Vocab} tokens, repeat length {LMin}..{LMax} | " +
                           $"network: {weights:N0} weights, {blocks} block(s), {Heads} heads, width {Width}");
 
+        if (StringArg(args, "measure", null) is { Length: > 0 } saved)
+        {
+            network.load(saved);
+            Measure.Report(network, blocks);
+            return;
+        }
+
         // The eval batches are drawn once, before training, so every checkpoint
         // sees the same strings.
         var evaluated = BuildEval(1234, repeat: true);
@@ -227,6 +234,7 @@ internal static class Program
         Console.WriteLine("  --lr X        peak learning rate (default 0.003)");
         Console.WriteLine("  --out PATH    CSV path (default runs/<depth>-s<seed>.csv)");
         Console.WriteLine("  --trace       also log the best head at every checkpoint");
+        Console.WriteLine("  --measure PATH  measure a saved network again, and exit");
         Console.WriteLine("  --figures     redraw the figures from runs/ and exit");
         Console.WriteLine("  --help        show this text");
     }
