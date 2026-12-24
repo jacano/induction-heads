@@ -136,6 +136,22 @@ the same block. L1H1 helps, and the other three heads hardly matter. Earlier ver
 cleared the output side of the projection, which damages both heads of a block, instead
 of the input side, which holds one head.
 
+### Exchange what 2 words keep
+
+This is a more direct check. It takes 2 words of day 1 and exchanges what one head of
+block 0 added to them. The walk does not change. If the induction head uses what each
+word keeps, the 2 answers on day 2 should change places. These are 5,120 random walks,
+without repeated words, and only the 2 answers that should change:
+
+| exchanged | original answer | exchanged answer | another word |
+| --- | ---: | ---: | ---: |
+| L0H0, the previous-word head | 8.9% | **38.7%** | 52.4% |
+| L0H1, the other head of the block | 87.4% | 0.1% | 12.5% |
+
+A blind guess is right about 1% of the time, so the network does use what each word
+keeps. But 38.7% is far from 100%: the 2 heads are not the whole explanation. I have
+not found what is missing.
+
 `dotnet run -c Release -- --measure runs/three-blocks-s0.dat` measures a trained
 network again without training it.
 
@@ -147,7 +163,7 @@ network again without training it.
 | 2 | 92.7%, 92.8%, 92.1% | 0.29, 0.27, 0.30 |
 | 3 | 100.0%, 99.6%, 99.9% | 0.01, 0.04, 0.01 |
 
-With day 2 in another order, the network gets 3% right. With four random words
+With day 2 in another order, the network gets 3% to 5% right. With four random words
 between the 2 days, the loss does not change. So it does not count how many words
 to go back: it follows the words.
 

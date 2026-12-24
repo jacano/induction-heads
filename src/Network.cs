@@ -24,6 +24,12 @@ internal sealed class Block : torch.nn.Module<Tensor, Tensor>
 
     public int Heads => _heads;
 
+    /// <summary>
+    /// When it is set, the results of one head at positions I and J change places
+    /// before they are added. The words, and the other head, stay as they are.
+    /// </summary>
+    public (int Head, long I, long J)? Swap { get; set; }
+
     private Tensor? _saved;
 
     public void Save() => _saved = _project.weight.detach().clone();
@@ -76,7 +82,16 @@ internal sealed class Block : torch.nn.Module<Tensor, Tensor>
         attentionWeights = attentionWeights.masked_fill(ahead, double.NegativeInfinity).softmax(-1);
         if (keep) Attention = attentionWeights.detach();
 
-        Tensor outv = attentionWeights.matmul(v).transpose(1, 2).reshape(batch, length, width);
+        Tensor result = attentionWeights.matmul(v); // [batch, heads, length, dHead]
+        if (Swap is var (head, i, j))
+        {
+            long[] order = Enumerable.Range(0, (int)length).Select(p => (long)p).ToArray();
+            (order[i], order[j]) = (j, i);
+            Tensor swapped = result.select(1, head).index_select(1, torch.tensor(order));
+            result = result.clone();
+            result.select(1, head).copy_(swapped);
+        }
+        Tensor outv = result.transpose(1, 2).reshape(batch, length, width);
         return x + _project.forward(outv);
     }
 }

@@ -33,6 +33,7 @@ internal static class Measure
 
         Heads(network, torch.cat([a, a], 1));
         Ablate(network, blocks, torch.cat([a, a], 1));
+        Swap(network);
         Walk.Show(network);
     }
 
@@ -97,6 +98,54 @@ internal static class Measure
     }
 
 
+
+    /// <summary>
+    /// Does the last block use what a head of block 0 adds to each word? Take 2 words
+    /// of day 1, exchange what that head added to them, and ask on day 2 at the word
+    /// before each one. If the answer depends on it, the 2 answers change places.
+    /// </summary>
+    private static void Swap(Network network)
+    {
+        const int pairs = 40;
+        // Its own generator, so that this check does not change any other number. No
+        // word is repeated in a walk, so each question has one right answer.
+        Random rng = new(5);
+        Console.WriteLine("exchange it between 2 words of day 1    same answer   exchanged   other answers right");
+        for (int h = 0; h < network.Blocks[0].Heads; h++)
+        {
+            double same = 0, exchanged = 0, others = 0;
+            for (int n = 0; n < pairs; n++)
+            {
+                long i = rng.Next(1, L), j;
+                do j = rng.Next(1, L); while (Math.Abs(i - j) < 2);
+
+                using (torch.no_grad())
+                {
+                    using var scope = torch.NewDisposeScope();
+                    long[] words = new long[B * L];
+                    for (int b = 0; b < B; b++)
+                    {
+                        long[] all = Enumerable.Range(0, network.VocabSize).Select(word => (long)word).ToArray();
+                        rng.Shuffle(all);
+                        Array.Copy(all, 0, words, b * L, L);
+                    }
+                    Tensor day = torch.tensor(words).reshape(B, L);
+                    network.Blocks[0].Swap = (h, i, j);
+                    // The answer at position L + p is the word p + 1 of the walk.
+                    Tensor said = network.forward(torch.cat([day, day], 1)).argmax(-1).narrow(1, L, L - 1);
+                    network.Blocks[0].Swap = null;
+
+                    Tensor right = said.eq(day.narrow(1, 1, L - 1)).to_type(ScalarType.Float32);
+                    double atPair = right.select(1, i - 1).sum().item<float>() + right.select(1, j - 1).sum().item<float>();
+                    same += atPair / (2 * B);
+                    others += (right.sum().item<float>() - atPair) / (B * (L - 3));
+                    exchanged += (said.select(1, i - 1).eq(day.select(1, j)).sum().item<long>()
+                        + said.select(1, j - 1).eq(day.select(1, i)).sum().item<long>()) / (2.0 * B);
+                }
+            }
+            Console.WriteLine($"{"  L0H" + h,-38}{same / pairs,13:P1}{exchanged / pairs,12:P1}{others / pairs,22:P1}");
+        }
+    }
 
     /// <summary>Loss on each day, and the fraction of right tokens, for one arrangement.</summary>
     private static (double First, double Second, double Right) Check(Network network, Tensor seq, int start)
