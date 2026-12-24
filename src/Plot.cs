@@ -146,7 +146,7 @@ public static class Plot
             new() { Label = "3 blocks (59,648 weights)", Color = "#1a73e8", Points = three.Select(r => (r.Tokens / 1e6, r.Score)).ToList() },
         ];
 
-        StringBuilder svg = Canvas(H, "Induction score against tokens seen", "loss on the second copy minus the loss on the first");
+        StringBuilder svg = Canvas(H, "Induction score against tokens seen", "loss on day 2 minus the loss on day 1");
         Box box = new() { Left = 78, Top = 62, Width = 780, Height = 320, XMin = 0, XMax = 12, YMin = -4.8, YMax = 0.2 };
         Grid(svg, box, [0, 2, 4, 6, 8, 10, 12], [0, -1, -2, -3, -4], v => F(v, 0), v => F(v, 0),
             "tokens seen (millions)", "induction score");
@@ -168,20 +168,20 @@ public static class Plot
         Line(svg, top, rows.Select(r => (r.Tokens / 1e6, r.First)).ToList(), "#1a73e8", 2.0);
         Line(svg, top, rows.Select(r => (r.Tokens / 1e6, r.Second)).ToList(), "#e8710a", 2.0);
         Legend(svg, 640, 190, [
-            new() { Label = "first copy", Color = "#1a73e8" },
-            new() { Label = "second copy", Color = "#e8710a" },
+            new() { Label = "day 1", Color = "#1a73e8" },
+            new() { Label = "day 2", Color = "#e8710a" },
         ]);
 
         Box bottom = new() { Left = 78, Top = 400, Width = 780, Height = 200, XMin = 0, XMax = 12, YMin = 0, YMax = 1 };
         Grid(svg, bottom, [0, 2, 4, 6, 8, 10, 12], [0, 0.2, 0.4, 0.6, 0.8, 1.0], v => F(v, 0), v => F(v, 1),
             "tokens seen (millions)", "fraction of attention");
-        // The trace uses 24-token strings. A query at p in the second copy sees p + 1
+        // The trace uses 24-token walks. A query at p on day 2 sees p + 1
         // tokens, so uniform attention puts 1 / (p + 1) on each. Average p = 24..46.
         double chance = Enumerable.Range(24, 23).Average(p => 1.0 / (p + 1));
         svg.Append($"<line x1=\"{F(bottom.Left, 1)}\" y1=\"{F(bottom.Py(chance), 1)}\" x2=\"{F(bottom.Left + bottom.Width, 1)}\" y2=\"{F(bottom.Py(chance), 1)}\" stroke=\"#888\" stroke-dasharray=\"2 3\" stroke-width=\"1\"/>\n");
         Line(svg, bottom, rows.Select(r => (r.Tokens / 1e6, r.Extra)).ToList(), "#d93025", 2.4);
         Legend(svg, 430, 520, [
-            new() { Label = "best head: attention on the token after the earlier copy", Color = "#d93025" },
+            new() { Label = "best head: attention on what came next on day 1", Color = "#d93025" },
         ]);
         Save(svg, path);
     }

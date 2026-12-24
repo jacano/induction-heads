@@ -2,22 +2,22 @@
 
 [![Validate](https://github.com/jacano/induction-heads/actions/workflows/ci.yml/badge.svg)](https://github.com/jacano/induction-heads/actions/workflows/ci.yml)
 
-A small network reads a random string, and then the same string again. It has
-59,648 weights.
+You take a walk in a town you do not know, and the next day you take it again.
+On day 1 you cannot know what comes next. On day 2 you can. Here a small network
+of 59,648 weights reads the 2 days and learns to do the same.
 
-The first reading costs 4.6, the price of a guess among 96 _tokens_. The second
-starts there and ends at 0.01, with 99.9% of the tokens right. That fall is an
-**induction head**: a circuit that finds the earlier copy of the token it is
-reading, and copies what came after it. It is the smallest machine behind
-in-context learning.
+Day 1 costs 4.6, the price of a guess among 96 _tokens_. Day 2 starts there and
+ends at 0.01, with 99.9% of the tokens right. That fall is an **induction head**:
+a circuit that finds the last time it passed the thing it is reading, and copies
+what came after it. It is the smallest machine behind in-context learning.
 
 | Property | Value |
 | --- | ---: |
 | runtime | .NET 11 + TorchSharp, CPU |
-| the data | random strings from 96 tokens, built on the fly |
+| the data | random walks past 96 things, built on the fly |
 | the model | **three attention blocks, 2 heads, 64 numbers: 59,648 weights** |
 | a run | **about 4 minutes on a laptop CPU** |
-| result | **0.01 on the second copy, from 4.6; 99.9% of the tokens right** |
+| result | **0.01 on day 2, from 4.6; 99.9% of the tokens right** |
 
 Companion code for
 [the article](https://jacano.github.io/blog/induction-heads-the-jump-from-nothing-to-a-circuit/).
@@ -26,16 +26,19 @@ The other half of the pair is
 
 ## The task
 
-One example is a string of tokens, then the same string again:
+One example is a walk, then the same walk again:
 
 ```
-7 42 3 91 15 68 ... | 7 42 3 91 15 68 ...
+day 1:  tree bench bakery fountain church statue bridge school
+day 2:  tree bench bakery fountain church statue bridge school
 ```
 
-The network reads it left to right and gives a score to each of the 96 tokens
-at each position. The length moves between 8 and 32 tokens from batch to batch,
-so no head can learn to look a fixed distance back. The only way to the answer
-is to read the tokens.
+The network reads the 2 days as one list, left to right, and gives a score to
+each of the 96 things at each position. Inside, each thing is a number from 0 to
+95, a token; `src/Walk.cs` holds the words. Each walk is drawn at random, and the
+same thing can appear twice in it. The length moves between 8 and 32 things from
+batch to batch, so no head can learn to look a fixed distance back. The only way
+to the answer is to read.
 
 The loss is a price: a chance of 90% costs 0.1, one in a thousand costs 7. Each
 time the chance falls by a factor of ten, the price rises by about 2.3.
@@ -43,7 +46,7 @@ time the chance falls by a factor of ten, the price rises by about 2.3.
 ## The model
 
 Each token becomes a vector of 64 numbers, and a second table adds where in the
-string it sits. Then three blocks of attention, and nothing else. There is no
+input it sits. Then three blocks of attention, and nothing else. There is no
 MLP.
 
 ```csharp
@@ -73,27 +76,27 @@ table as the input, read from the other side.
 
 ![Induction score against tokens seen, for one, two and three blocks](figures/jump.svg)
 
-| blocks | second copy | right |
+| blocks | day 2 | right |
 | ---: | ---: | ---: |
 | 1 | 3.76 | 14.0% |
 | 2 | 0.29 | 92.7% |
 | **3** | **0.01** | **100.0%** |
 
-This table uses one fresh batch of 24-token strings. On the 24 evaluation batches, with
+This table uses one fresh batch of 24-token walks. On the 24 evaluation batches, with
 lengths from 8 to 32, the 3-block run gets 99.9% right.
 
 The score is a difference of two prices, and each 2.3 is a factor of ten in the
 chance: −4.6 means the network is about a hundred times more likely to be right
-on the second reading than on the first.
+on day 2 than on day 1.
 
 ## The circuit
 
 ![The loss and the head, against tokens seen](figures/birth.svg)
 
-Each head is asked one question: from a position in the second copy, how much
-of its attention goes to the token after the earlier copy of the same token?
+Each head is asked one question: from a position on day 2, how much
+of its attention goes to what came after the same thing on day 1?
 
-| block | head | previous token | after the earlier copy |
+| block | head | previous token | what came next on day 1 |
 | ---: | ---: | ---: | ---: |
 | 0 | 0 | **0.812** | 0.000 |
 | 1 | 1 | 0.368 | 0.013 |
@@ -104,7 +107,7 @@ Block 0 sends the previous token forward. Block 2 reads it: a head looks for
 the position whose previous token is the token it is reading now, which is
 `p - L + 1`, and copies what sits there.
 
-The two ends are the circuit. Turn one part off and measure the second copy again:
+The two ends are the circuit. Turn one part off and measure day 2 again:
 
 | turned off | right | loss |
 | --- | ---: | ---: |
@@ -129,15 +132,15 @@ network again without training it.
 
 ## What it takes
 
-| blocks | right, three seeds | second copy |
+| blocks | right, three seeds | day 2 |
 | ---: | --- | ---: |
 | 1 | 14.0%, 12.6%, 9.9% | 3.76, 3.72, 3.87 |
 | 2 | 92.7%, 92.8%, 92.1% | 0.29, 0.27, 0.30 |
 | 3 | 100.0%, 99.6%, 99.9% | 0.01, 0.04, 0.01 |
 
-Shuffle the second copy and the answer is gone. Put four random tokens between
-the two copies and it stays, at the same cost. The network finds the earlier
-copy by what the tokens are, not by where they sit.
+Shuffle day 2 and the answer is gone. Put four random things between the 2 days
+and it stays, at the same cost. The network finds its place by what the tokens
+are, not by where they sit.
 
 ## Reproduce it
 
@@ -150,14 +153,16 @@ make run
 `make run` trains the 3-block model of the article. `make control` runs the
 one-block control. A run uses AdamW with a peak learning rate of 0.003 and
 weight decay 0.01, 200 warm-up steps, a cosine schedule and 6,000 steps of 128
-strings. It logs one row every 25 steps; the last column is the accuracy on the
-second copy, over the fixed evaluation batches.
+walks. It logs one row every 25 steps; the last column is the accuracy on the
+day 2, over the fixed evaluation batches. At the end it prints a new walk and
+the answers of the network.
 
 You need the .NET SDK 11 or newer. The first build downloads libtorch, a few
 hundred megabytes.
 
 | file | what it does |
 | --- | --- |
+| `src/Walk.cs` | the words of the 96 things, and one walk to look at |
 | `src/Program.cs` | the task, the training loop, the CSV |
 | `src/Network.cs` | three blocks of attention and nothing else |
 | `src/Measure.cs` | the head table, the controls and the ablations |

@@ -4,9 +4,10 @@
 //   make run ARGS="--blocks 1"        # the control: one block never finds it
 //   make run ARGS="--seed 3"          # another seed
 //
-// The task is a random string, then the same string again. The first copy cannot
-// be guessed. The second can, but only by a circuit nobody asked for: find the
-// earlier copy of the token being read, and copy the token that followed it.
+// The task is a random walk through a town, then the same walk again: a list of
+// the things you pass, on day 1 and on day 2. Day 1 cannot be guessed. Day 2 can,
+// but only by a circuit nobody asked for: find the last time you passed this
+// thing, and copy the thing that followed it. Walk.cs has the words.
 //
 // The article is at https://jacano.github.io/blog/induction-heads-the-jump-from-nothing-to-a-circuit/
 
@@ -20,13 +21,13 @@ namespace Induction;
 internal static class Program
 {
     // The settings the article uses.
-    private const int Vocab = 96;      // tokens in the alphabet
-    private const int Context = 64;    // the longest string is 2 × 32 - 1 tokens
+    private const int Vocab = 96;      // things you can pass on a walk
+    private const int Context = 64;    // the longest input is 2 × 32 - 1 tokens
     private const int Width = 64;      // numbers per position
     private const int Heads = 2;       // heads per block
     private const int Blocks = 3;      // blocks. Three is the article's run; two is the smallest that works.
-    private const int Batch = 128;     // strings per step
-    private const int LMin = 8;        // the repeat length moves from batch to batch
+    private const int Batch = 128;     // walks per step
+    private const int LMin = 8;        // the length of the walk moves from batch to batch
     private const int LMax = 32;
     private const int Steps = 6000;
     private const double Lr = 3e-3;
@@ -67,7 +68,7 @@ internal static class Program
 
         var network = new Network(Vocab, Context, Width, Heads, blocks);
         long weights = network.parameters().Sum(p => p.numel());
-        Console.WriteLine($"task: {Vocab} tokens, repeat length {LMin}..{LMax} | " +
+        Console.WriteLine($"task: {Vocab} things, walk length {LMin}..{LMax} | " +
                           $"network: {weights:N0} weights, {blocks} block(s), {Heads} heads, width {Width}");
 
         if (StringArg(args, "measure", null) is { Length: > 0 } saved)
@@ -78,7 +79,7 @@ internal static class Program
         }
 
         // The eval batches are drawn once, before training, so every checkpoint
-        // sees the same strings.
+        // sees the same walks.
         var evaluated = BuildEval(1234, repeat: true);
         var control = BuildEval(777, repeat: false);
         Tensor traceBatch = torch.randint(0, Vocab, new long[] { 64, 24 });
@@ -124,7 +125,7 @@ internal static class Program
                     traceCsv.WriteLine($"{step},{tokens},{trainLoss:F6},{first:F6},{second:F6},{second - first:F6},{Measure.BestHead(network, traceBatch):F6},{right:F6}");
                     traceCsv.Flush();
                 }
-                Console.WriteLine($"step {step,5} | {tokens / 1e6,6:F1}M | first {first:F2} second {second:F2} " +
+                Console.WriteLine($"step {step,5} | {tokens / 1e6,6:F1}M | day 1 {first:F2} day 2 {second:F2} " +
                                   $"score {second - first:+0.00;-0.00} | right {right * 100,5:F1}% | {Clock.Elapsed.TotalSeconds,5:F0}s");
             }
         }
@@ -142,7 +143,7 @@ internal static class Program
 
     // -----------------------------------------------------------------------
 
-    /// <summary>One string and the same string again. The length moves with the batch.</summary>
+    /// <summary>One walk and the same walk again. The length moves with the batch.</summary>
     internal static (Tensor X, Tensor Y) Sample(Random rng, int batch, int lo, int hi, int vocab)
     {
         int length = rng.Next(lo, hi + 1);
@@ -150,11 +151,11 @@ internal static class Program
         return Halves(torch.cat([half, half], dim: 1), length);
     }
 
-    /// <summary>The inputs and the targets of one string, cut before the last token.</summary>
+    /// <summary>The inputs and the targets of one walk, cut before the last token.</summary>
     private static (Tensor X, Tensor Y) Halves(Tensor seq, int length) =>
         (seq.narrow(1, 0, 2 * length - 1), seq.narrow(1, 1, 2 * length - 1));
 
-    /// <summary>A set of batches drawn once, so every checkpoint sees the same strings.</summary>
+    /// <summary>A set of batches drawn once, so every checkpoint sees the same walks.</summary>
     private static List<(Tensor X, Tensor Y)> BuildEval(int seed, bool repeat)
     {
         Random rng = new(seed);
@@ -169,7 +170,7 @@ internal static class Program
         return batches;
     }
 
-    /// <summary>Loss on both copies and accuracy on the second, averaged over a set of batches.</summary>
+    /// <summary>Loss on both days and accuracy on the second, averaged over a set of batches.</summary>
     internal static (double First, double Second, double Right) Copies(Network network, List<(Tensor X, Tensor Y)> batches)
     {
         double first = 0, second = 0, right = 0;
@@ -187,7 +188,7 @@ internal static class Program
 
     /// <summary>
     /// The two halves of one batch. Position p answers the token at p + 1. The
-    /// position that answers the first token of the second copy belongs to neither
+    /// position that answers the first token of day 2 belongs to neither
     /// half: nothing earlier says what that token is.
     /// </summary>
     internal static (double First, double Second, double Right) OneCopy(Network network, Tensor x, Tensor y)

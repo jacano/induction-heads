@@ -1,6 +1,6 @@
 // What the network learned, and what is left when you remove it.
 //
-// Three questions: does it use the earlier copy at all, which positions does each
+// Three questions: does it use day 1 at all, which positions does each
 // head attend to, and what happens when a head or a whole block is turned off.
 
 using TorchSharp;
@@ -23,16 +23,17 @@ internal static class Measure
 
         (double first, double second, double right) = Check(network, torch.cat([a, a], 1), L);
         Console.WriteLine();
-        Console.WriteLine($"loss: first copy {first:F2} | second copy {second:F2} | right {right:P1}");
+        Console.WriteLine($"loss: day 1 {first:F2} | day 2 {second:F2} | right {right:P1}");
 
-        Console.WriteLine("what the network is shown          second copy   right");
-        Row(network, "the same string twice", torch.cat([a, a], 1), L);
-        Row(network, "a different string", torch.cat([a, different], 1), L);
-        Row(network, "the same tokens, shuffled", torch.cat([a, shuffled], 1), L);
-        Row(network, "the same string, 4 in between", torch.cat([a, gap, a], 1), L + 4);
+        Console.WriteLine("what the network is shown                day 2   right");
+        Row(network, "the same walk twice", torch.cat([a, a], 1), L);
+        Row(network, "a different walk", torch.cat([a, different], 1), L);
+        Row(network, "the same things, shuffled", torch.cat([a, shuffled], 1), L);
+        Row(network, "the same walk, 4 in between", torch.cat([a, gap, a], 1), L + 4);
 
         Heads(network, torch.cat([a, a], 1));
         Ablate(network, blocks, torch.cat([a, a], 1));
+        Walk.Show(network);
     }
 
     private static void Row(Network network, string label, Tensor seq, int start)
@@ -43,7 +44,7 @@ internal static class Measure
 
     private static void Heads(Network network, Tensor seq)
     {
-        Console.WriteLine("fraction of attention, queries in the second copy");
+        Console.WriteLine("fraction of attention, queries on day 2");
         Console.WriteLine($"{"head",6}{"prev",8}{"earlier copy",15}{"after it",11}");
         using (torch.no_grad())
         {
@@ -73,7 +74,7 @@ internal static class Measure
 
     private static void Ablate(Network network, int blocks, Tensor seq)
     {
-        Console.WriteLine("turn it off                        second copy   right");
+        Console.WriteLine("turn it off                              day 2   right");
         foreach (Block block in network.Blocks) block.Save();
         for (int b = 0; b < blocks; b++)
         {
@@ -97,7 +98,7 @@ internal static class Measure
 
 
 
-    /// <summary>Loss on each copy, and the fraction of right tokens, for one arrangement.</summary>
+    /// <summary>Loss on each day, and the fraction of right tokens, for one arrangement.</summary>
     private static (double First, double Second, double Right) Check(Network network, Tensor seq, int start)
     {
         using (torch.no_grad())
